@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tra cứu nhanh nguồn đất · DN60</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <style>
     :root {
       --bg: #f6f4ef;
@@ -162,6 +163,7 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 8px;
+      align-items: center;
     }
     .pill {
       padding: 5px 10px;
@@ -178,14 +180,181 @@
       color: #fff;
       border-color: var(--ink);
     }
-    .hidden { display: none; }
+    .pill-select {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #faf9f6;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .view-tabs {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 2px;
+      background: #f3f0e8;
+      gap: 2px;
+    }
+    .view-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .view-tab.active {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    #mapWrap {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 168px);
+      min-height: 460px;
+      max-height: 760px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #dfe3dc;
+    }
+    #map { width: 100%; height: 100%; }
+    .map-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .map-btn {
+      padding: 7px 11px;
+      border: 1px solid rgba(31, 36, 33, 0.16);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .map-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .map-legend {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.92);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+    .dot-p1 { background: #b45309; }
+    .dot-p2 { background: #166534; }
+    .pin-marker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease;
+    }
+    .pin-marker:hover,
+    .pin-marker.selected {
+      transform: scale(1.18);
+      z-index: 10;
+    }
+    .pin-p1 { background: #b45309; }
+    .pin-p2 { background: #166534; }
+    .pin-selected { background: #991b1b !important; }
+    .map-card {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 6;
+      max-width: 440px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .map-card-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .map-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .map-card-actions .btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap">
       <div class="top-bar">
-        <h1>Tra cứu nhanh nguồn đất · Đồng Nai</h1>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h1>Tra cứu nhanh nguồn đất</h1>
+          <div class="view-tabs" id="viewTabs">
+            <button class="view-tab active" data-view="list" type="button">Danh sách</button>
+            <button class="view-tab" data-view="map" type="button">Bản đồ 3D</button>
+          </div>
+        </div>
         <span class="count" id="countLabel"></span>
       </div>
       <div class="search-row">
@@ -195,24 +364,62 @@
         <button class="pill active" data-tier="ALL" type="button">Tất cả</button>
         <button class="pill" data-tier="DN60P1" type="button">Dưới 5 tỷ (P1)</button>
         <button class="pill" data-tier="DN60P2" type="button">5 - 10 tỷ (P2)</button>
+        <select class="pill-select" id="priceSelect" aria-label="Lọc mức giá">
+          <option value="ALL">Mọi mức giá</option>
+          <option value="0-3">Dưới 3 tỷ</option>
+          <option value="3-5">3 - 5 tỷ</option>
+          <option value="5-7">5 - 7 tỷ</option>
+          <option value="7-10">7 - 10 tỷ</option>
+        </select>
       </div>
     </div>
   </header>
 
   <main class="wrap">
     <div id="listView" class="list"></div>
+    <div id="mapView" class="hidden">
+      <div id="mapWrap">
+        <div id="map"></div>
+        <div class="map-controls">
+          <button class="map-btn active" id="btnPitch" type="button">3D nghiêng</button>
+          <button class="map-btn" id="btnLabels" type="button">Hiện tên đường</button>
+          <button class="map-btn" id="btnFit" type="button">Toàn khu</button>
+        </div>
+        <div class="map-legend">
+          <span><span class="dot dot-p1"></span>P1 &lt;5 tỷ</span>
+          <span><span class="dot dot-p2"></span>P2 5-10 tỷ</span>
+        </div>
+        <div id="mapCard" class="map-card hidden"></div>
+      </div>
+    </div>
     <div id="detailView" class="hidden"></div>
   </main>
 
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="./listings-data.js"></script>
   <script>
     const DATA = window.SODO_LISTINGS || [];
     const listView = document.getElementById('listView');
+    const mapView = document.getElementById('mapView');
     const detailView = document.getElementById('detailView');
     const countLabel = document.getElementById('countLabel');
     const qInput = document.getElementById('q');
     const tierPills = document.getElementById('tierPills');
+    const priceSelect = document.getElementById('priceSelect');
+    const viewTabs = document.getElementById('viewTabs');
+    const mapCard = document.getElementById('mapCard');
+    const btnPitch = document.getElementById('btnPitch');
+    const btnLabels = document.getElementById('btnLabels');
+    const btnFit = document.getElementById('btnFit');
+
     let activeTier = 'ALL';
+    let activePrice = 'ALL';
+    let activeView = 'list';
+    let mapInstance = null;
+    let mapMarkers = [];
+    let mapIs3D = true;
+    let mapShowLabels = true;
+    let selectedMapCode = null;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -333,15 +540,186 @@
       return foldedQuery.split(' ').every((tok) => haystack.includes(tok));
     }
 
-    function renderList(filterText = '') {
-      detailView.classList.add('hidden');
-      listView.classList.remove('hidden');
-      const kw = filterText.trim();
-      const base = activeTier === 'ALL'
+    function getFilteredRows() {
+      const kw = qInput.value.trim();
+      let rows = activeTier === 'ALL'
         ? DATA
         : DATA.filter((r) => String(r.code || '').startsWith(activeTier));
-      const rows = kw ? base.filter((r) => matchesSpecQuery(r, kw)) : base;
-      countLabel.textContent = `${rows.length} / ${base.length} thửa`;
+      if (activePrice !== 'ALL') {
+        const [minP, maxP] = activePrice.split('-').map(Number);
+        rows = rows.filter((r) => r.priceTy != null && r.priceTy >= minP && (maxP === 10 ? r.priceTy <= maxP : r.priceTy < maxP));
+      }
+      if (kw) rows = rows.filter((r) => matchesSpecQuery(r, kw));
+      return rows;
+    }
+
+    function parseLatLon(gps) {
+      if (!gps) return null;
+      const parts = String(gps).split(',').map((s) => parseFloat(s.trim()));
+      if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+      return { lat: parts[0], lon: parts[1] };
+    }
+
+    function spreadCoords(rows) {
+      const groups = new Map();
+      const placed = [];
+      for (const r of rows) {
+        const p = parseLatLon(r.gps);
+        if (!p) continue;
+        const key = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ r, p });
+      }
+      for (const list of groups.values()) {
+        if (list.length === 1) {
+          placed.push({ r: list[0].r, lat: list[0].p.lat, lon: list[0].p.lon });
+        } else {
+          const radiusLat = 0.00028 + Math.min(list.length, 10) * 0.00004;
+          const radiusLon = radiusLat * 1.02;
+          list.forEach((item, idx) => {
+            const angle = (2 * Math.PI * idx) / list.length - Math.PI / 2;
+            placed.push({
+              r: item.r,
+              lat: item.p.lat + Math.sin(angle) * radiusLat,
+              lon: item.p.lon + Math.cos(angle) * radiusLon,
+            });
+          });
+        }
+      }
+      return placed;
+    }
+
+    function initMapIfNeeded() {
+      if (mapInstance) return mapInstance;
+      const satelliteStyle = {
+        version: 8,
+        sources: {
+          gsat: {
+            type: 'raster',
+            tiles: [
+              'https://mt0.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+              'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+              'https://mt2.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+              'https://mt3.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+            ],
+            tileSize: 256,
+            maxzoom: 20,
+          },
+        },
+        layers: [{ id: 'gsat-layer', type: 'raster', source: 'gsat' }],
+      };
+      mapInstance = new maplibregl.Map({
+        container: 'map',
+        style: satelliteStyle,
+        center: [106.828, 10.946],
+        zoom: 13.2,
+        pitch: 48,
+        bearing: -10,
+        maxPitch: 68,
+        antialias: true,
+      });
+      mapInstance.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+      btnLabels.classList.add('active');
+      return mapInstance;
+    }
+
+    function showMapCard(r) {
+      selectedMapCode = r.code;
+      const thumb = r.imageUrls?.[0] || '';
+      const mapUrl = r.gps ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.gps)}` : '';
+      mapCard.classList.remove('hidden');
+      mapCard.innerHTML = `
+        <button class="map-card-close" id="closeMapCard" type="button" aria-label="Đóng">&times;</button>
+        ${thumb ? `<img class="thumb" style="width:74px;height:74px" src="${esc(thumb)}" alt="${esc(r.code)}" />` : ''}
+        <div class="meta" style="padding-right:16px">
+          <div class="row-top">
+            <span class="code">${esc(r.code)}</span>
+            <span class="price" style="font-size:15px">${r.priceTy != null ? String(r.priceTy).replace('.', ',') + ' tỷ' : 'Thỏa thuận'}</span>
+          </div>
+          <div class="sub" style="margin-top:2px;color:var(--ink);font-weight:600">${r.areaM2 ? r.areaM2 + ' m²' : ''} · ${esc(r.structureLabel)} ${r.dimLabel ? '· ' + esc(r.dimLabel) : ''}</div>
+          <div class="sub">${esc(r.locationHint || r.ward)}</div>
+          <div class="map-card-actions">
+            <a class="btn btn-primary" href="#${encodeURIComponent(r.code)}">Xem chi tiết</a>
+            ${mapUrl ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(mapUrl)}">Google Maps</a>` : ''}
+          </div>
+        </div>
+      `;
+      const closeBtn = document.getElementById('closeMapCard');
+      if (closeBtn) closeBtn.onclick = () => {
+        selectedMapCode = null;
+        mapCard.classList.add('hidden');
+        document.querySelectorAll('.pin-marker.pin-selected').forEach((el) => el.classList.remove('pin-selected'));
+      };
+      mapMarkers.forEach(({ code, el }) => {
+        el.classList.toggle('pin-selected', code === r.code);
+      });
+    }
+
+    function fitMapToPlaced(placed) {
+      if (!mapInstance || !placed.length) return;
+      if (placed.length === 1) {
+        mapInstance.flyTo({ center: [placed[0].lon, placed[0].lat], zoom: 17, pitch: mapIs3D ? 52 : 0, duration: 700 });
+        return;
+      }
+      const bounds = new maplibregl.LngLatBounds();
+      placed.forEach((p) => bounds.extend([p.lon, p.lat]));
+      mapInstance.fitBounds(bounds, { padding: 56, maxZoom: 16.5, duration: 700, pitch: mapIs3D ? 48 : 0 });
+    }
+
+    function renderMap(focusCode = null) {
+      detailView.classList.add('hidden');
+      listView.classList.add('hidden');
+      mapView.classList.remove('hidden');
+      const map = initMapIfNeeded();
+      const rows = getFilteredRows();
+      const placed = spreadCoords(rows);
+      countLabel.textContent = `${placed.length} ghim / ${DATA.length} thửa`;
+
+      mapMarkers.forEach((m) => m.marker.remove());
+      mapMarkers = [];
+
+      let focusItem = null;
+      for (const item of placed) {
+        const r = item.r;
+        const isP2 = String(r.code || '').startsWith('DN60P2');
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `pin-marker ${isP2 ? 'pin-p2' : 'pin-p1'}${selectedMapCode === r.code ? ' pin-selected' : ''}`;
+        el.textContent = r.priceTy != null ? `${String(r.priceTy).replace('.', ',')} tỷ` : r.code;
+        el.title = `${r.code} · ${r.locationHint || r.ward}`;
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          showMapCard(r);
+          map.flyTo({ center: [item.lon, item.lat], zoom: Math.max(map.getZoom(), 16.2), duration: 550 });
+        });
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([item.lon, item.lat])
+          .addTo(map);
+        mapMarkers.push({ code: r.code, marker, el });
+        if (focusCode && r.code.toLowerCase() === focusCode.toLowerCase()) focusItem = item;
+      }
+
+      map.resize();
+      if (focusItem) {
+        showMapCard(focusItem.r);
+        map.flyTo({ center: [focusItem.lon, focusItem.lat], zoom: 17.2, pitch: mapIs3D ? 55 : 0, duration: 750 });
+      } else {
+        fitMapToPlaced(placed);
+      }
+    }
+
+    function setActiveView(view) {
+      activeView = view;
+      viewTabs.querySelectorAll('.view-tab').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    }
+
+    function renderList() {
+      detailView.classList.add('hidden');
+      mapView.classList.add('hidden');
+      listView.classList.remove('hidden');
+      const kw = qInput.value.trim();
+      const rows = getFilteredRows();
+      countLabel.textContent = `${rows.length} / ${DATA.length} thửa`;
       if (!rows.length) {
         listView.innerHTML = `<div class="detail" style="text-align:center;color:var(--muted)">Không tìm thấy thửa nào khớp với "<strong>${esc(kw)}</strong>".<br/><span style="font-size:13px">Thử gõ kiểu: 152 2 6 25, 81 dat 5 17, DN60P2-001 hoặc tên đường.</span></div>`;
         return;
@@ -372,6 +750,7 @@
         return;
       }
       listView.classList.add('hidden');
+      mapView.classList.add('hidden');
       detailView.classList.remove('hidden');
       countLabel.textContent = r.code;
 
@@ -380,7 +759,7 @@
       const zaloUrl = r.internalPhone ? `https://zalo.me/${r.internalPhone}` : '';
 
       detailView.innerHTML = `
-        <a class="back-btn" href="#">← Quay lại danh sách ${DATA.length} thửa</a>
+        <a class="back-btn" href="${activeView === 'map' ? '#map' : '#'}">← Quay lại ${activeView === 'map' ? 'Bản đồ 3D' : `danh sách ${DATA.length} thửa`}</a>
         <div class="detail">
           <div class="row-top">
             <span class="code" style="font-size:17px">${esc(r.code)} · ${esc(r.ward)}</span>
@@ -396,7 +775,8 @@
           </div>
 
           <div class="actions">
-            ${mapUrl ? `<a class="btn btn-primary" target="_blank" rel="noopener" href="${esc(mapUrl)}">Mở Google Maps (${esc(r.gpsPrecision || 'GPS')})</a>` : ''}
+            ${r.gps ? `<a class="btn btn-primary" href="#map/${encodeURIComponent(r.code)}">Xem trên bản đồ 3D</a>` : ''}
+            ${mapUrl ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(mapUrl)}">Mở Google Maps (${esc(r.gpsPrecision || 'GPS')})</a>` : ''}
             ${telUrl ? `<a class="btn btn-amber" href="${esc(telUrl)}">Gọi nguồn: ${esc(r.internalPhone)}</a>` : ''}
             ${zaloUrl ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(zaloUrl)}">Zalo nguồn</a>` : ''}
             <a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(r.sourceUrl)}">Mở trang Sổ Đỏ gốc</a>
@@ -419,24 +799,82 @@
       window.scrollTo(0, 0);
     }
 
+    function refreshActiveView() {
+      if (activeView === 'map') renderMap();
+      else renderList();
+    }
+
     function handleRoute() {
       const hash = decodeURIComponent(window.location.hash.replace(/^#/, '')).trim();
-      if (hash) renderDetail(hash);
-      else renderList(qInput.value);
+      if (hash === 'map') {
+        setActiveView('map');
+        renderMap();
+      } else if (hash.startsWith('map/')) {
+        setActiveView('map');
+        renderMap(hash.slice(4).trim());
+      } else if (hash) {
+        renderDetail(hash);
+      } else {
+        setActiveView('list');
+        renderList();
+      }
     }
+
+    viewTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.view-tab');
+      if (!btn) return;
+      const v = btn.dataset.view;
+      window.location.hash = v === 'map' ? '#map' : '';
+      if (v === 'list') {
+        setActiveView('list');
+        renderList();
+      } else {
+        setActiveView('map');
+        renderMap();
+      }
+    });
+
+    btnPitch.addEventListener('click', () => {
+      mapIs3D = !mapIs3D;
+      btnPitch.classList.toggle('active', mapIs3D);
+      btnPitch.textContent = mapIs3D ? '3D nghiêng' : '2D phẳng';
+      if (mapInstance) mapInstance.easeTo({ pitch: mapIs3D ? 48 : 0, bearing: mapIs3D ? -10 : 0, duration: 500 });
+    });
+
+    btnLabels.addEventListener('click', () => {
+      mapShowLabels = !mapShowLabels;
+      btnLabels.classList.toggle('active', mapShowLabels);
+      btnLabels.textContent = mapShowLabels ? 'Hiện tên đường' : 'Chỉ vệ tinh';
+      if (mapInstance && mapInstance.getSource('gsat')) {
+        const lyrs = mapShowLabels ? 'y' : 's';
+        mapInstance.getSource('gsat').setTiles([
+          `https://mt0.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`,
+          `https://mt1.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`,
+          `https://mt2.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`,
+          `https://mt3.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`,
+        ]);
+      }
+    });
+
+    btnFit.addEventListener('click', () => {
+      fitMapToPlaced(spreadCoords(getFilteredRows()));
+    });
 
     tierPills.addEventListener('click', (e) => {
       const btn = e.target.closest('.pill');
       if (!btn) return;
       activeTier = btn.dataset.tier || 'ALL';
       tierPills.querySelectorAll('.pill').forEach((b) => b.classList.toggle('active', b === btn));
-      if (window.location.hash) window.location.hash = '';
-      renderList(qInput.value);
+      refreshActiveView();
+    });
+
+    priceSelect.addEventListener('change', () => {
+      activePrice = priceSelect.value || 'ALL';
+      refreshActiveView();
     });
 
     qInput.addEventListener('input', () => {
-      if (window.location.hash) window.location.hash = '';
-      renderList(qInput.value);
+      refreshActiveView();
     });
     window.addEventListener('hashchange', handleRoute);
     handleRoute();
