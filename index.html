@@ -624,30 +624,179 @@
     .dot-p2 { background: var(--pine); }
 
     .pin-marker {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 3px 8px;
-      border-radius: 999px;
+      padding: 4px 9px;
+      border-radius: 8px;
       font-size: 11.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: #fff;
-      border: 2px solid #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      border: 1.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
       cursor: pointer;
       white-space: nowrap;
       transition: transform 0.12s ease;
     }
 
-    .pin-marker:hover { transform: scale(1.14); z-index: 10; }
-    .pin-p1 { background: var(--ochre); }
-    .pin-p2 { background: var(--pine); }
+    .pin-marker::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--pin-color, var(--pine));
+    }
+
+    .pin-marker:hover { transform: translateY(-2px) scale(1.08); z-index: 10; }
+    .pin-p1 { background: var(--ochre); --pin-color: var(--ochre); }
+    .pin-p2 { background: var(--pine); --pin-color: var(--pine); }
     .pin-selected {
       background: var(--price) !important;
-      transform: scale(1.18);
+      --pin-color: var(--price) !important;
+      transform: translateY(-3px) scale(1.16);
       z-index: 12;
+      box-shadow: 0 0 0 4px rgba(140, 45, 25, 0.28), 0 6px 14px rgba(0, 0, 0, 0.4);
     }
+
+    .map-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 900px) {
+      .map-shell {
+        grid-template-columns: 300px minmax(0, 1fr);
+      }
+    }
+
+    .map-side {
+      display: none;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      height: calc(100vh - 154px);
+      min-height: 460px;
+      max-height: 780px;
+    }
+
+    @media (min-width: 900px) {
+      .map-side { display: flex; }
+    }
+
+    .map-side-head {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .map-side-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .side-item {
+      display: flex;
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+
+    .side-item:hover { border-color: var(--pine); }
+    .side-item.active {
+      border-color: var(--price);
+      background: #fdf6f4;
+    }
+
+    .side-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 7px;
+      object-fit: cover;
+      background: #e6eae7;
+      flex-shrink: 0;
+    }
+
+    .side-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .side-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .side-code {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .side-price {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--price);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .side-loc {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .side-spec {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-reset {
+      border: 0;
+      background: transparent;
+      color: var(--pine);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      white-space: nowrap;
+    }
+
+    .btn-reset:hover { text-decoration: underline; }
 
     .map-card {
       position: absolute;
@@ -740,6 +889,9 @@
           <button class="pill active" data-tier="ALL" type="button">Tất cả</button>
           <button class="pill pill-p1" data-tier="DN60P1" type="button">Dưới 5 tỷ</button>
           <button class="pill" data-tier="DN60P2" type="button">5 - 10 tỷ</button>
+          <select class="price-select" id="areaSelect" aria-label="Lọc theo tuyến đường hoặc khu vực">
+            <option value="ALL">Mọi tuyến đường / khu vực</option>
+          </select>
           <select class="price-select" id="priceSelect" aria-label="Lọc theo mức giá">
             <option value="ALL">Mọi mức giá</option>
             <option value="0-3">Dưới 3 tỷ</option>
@@ -747,6 +899,7 @@
             <option value="5-7">5 - 7 tỷ</option>
             <option value="7-10">7 - 10 tỷ</option>
           </select>
+          <button class="btn-reset hidden" id="btnReset" type="button">Xóa lọc</button>
         </div>
       </div>
     </div>
@@ -756,18 +909,27 @@
     <div id="listView" class="list"></div>
 
     <div id="mapView" class="hidden">
-      <div id="mapWrap">
-        <div id="map"></div>
-        <div class="map-controls">
-          <button class="map-btn active" id="btnPitch" type="button">3D nghiêng</button>
-          <button class="map-btn active" id="btnLabels" type="button">Hiện tên đường</button>
-          <button class="map-btn" id="btnFit" type="button">Toàn khu</button>
+      <div class="map-shell">
+        <aside class="map-side">
+          <div class="map-side-head">
+            <span id="sideTitle">Tất cả khu vực</span>
+            <span class="count-badge" id="sideCount" style="display:inline"></span>
+          </div>
+          <div class="map-side-list" id="mapSideList"></div>
+        </aside>
+        <div id="mapWrap">
+          <div id="map"></div>
+          <div class="map-controls">
+            <button class="map-btn active" id="btnPitch" type="button">3D nghiêng</button>
+            <button class="map-btn active" id="btnLabels" type="button">Hiện tên đường</button>
+            <button class="map-btn" id="btnFit" type="button">Toàn khu</button>
+          </div>
+          <div class="map-legend">
+            <span><span class="dot dot-p1"></span>Dưới 5 tỷ</span>
+            <span><span class="dot dot-p2"></span>5 - 10 tỷ</span>
+          </div>
+          <div id="mapCard" class="map-card hidden"></div>
         </div>
-        <div class="map-legend">
-          <span><span class="dot dot-p1"></span>Dưới 5 tỷ</span>
-          <span><span class="dot dot-p2"></span>5 - 10 tỷ</span>
-        </div>
-        <div id="mapCard" class="map-card hidden"></div>
       </div>
     </div>
 
@@ -784,7 +946,12 @@
     const countLabel = document.getElementById('countLabel');
     const qInput = document.getElementById('q');
     const tierPills = document.getElementById('tierPills');
+    const areaSelect = document.getElementById('areaSelect');
     const priceSelect = document.getElementById('priceSelect');
+    const btnReset = document.getElementById('btnReset');
+    const sideTitle = document.getElementById('sideTitle');
+    const sideCount = document.getElementById('sideCount');
+    const mapSideList = document.getElementById('mapSideList');
     const viewTabs = document.getElementById('viewTabs');
     const mapCard = document.getElementById('mapCard');
     const btnPitch = document.getElementById('btnPitch');
@@ -792,6 +959,7 @@
     const btnFit = document.getElementById('btnFit');
 
     let activeTier = 'ALL';
+    let activeArea = 'ALL';
     let activePrice = 'ALL';
     let activeView = 'list';
     let mapInstance = null;
@@ -799,6 +967,26 @@
     let mapIs3D = true;
     let mapShowLabels = true;
     let selectedMapCode = null;
+
+    function getAreaKey(r) {
+      return (r.subArea || r.locationHint || r.ward || 'Khác').trim();
+    }
+
+    function populateAreaOptions() {
+      const counts = new Map();
+      for (const r of DATA) {
+        const k = getAreaKey(r);
+        counts.set(k, (counts.get(k) || 0) + 1);
+      }
+      const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+      for (const [label, cnt] of sorted) {
+        const opt = document.createElement('option');
+        opt.value = label;
+        opt.textContent = `${label} (${cnt})`;
+        areaSelect.appendChild(opt);
+      }
+    }
+    populateAreaOptions();
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -913,6 +1101,7 @@
           r.dimLabel,
           r.priceTy != null ? `${r.priceTy} ${String(r.priceTy).replace('.', ',')} ty` : '',
           r.cleanTitle,
+          r.cleanDescription,
         ].join(' ')
       );
 
@@ -926,12 +1115,69 @@
       let rows = activeTier === 'ALL'
         ? DATA
         : DATA.filter((r) => String(r.code || '').startsWith(activeTier));
+      if (activeArea !== 'ALL') {
+        rows = rows.filter((r) => getAreaKey(r) === activeArea);
+      }
       if (activePrice !== 'ALL') {
         const [minP, maxP] = activePrice.split('-').map(Number);
         rows = rows.filter((r) => r.priceTy != null && r.priceTy >= minP && (maxP === 10 ? r.priceTy <= maxP : r.priceTy < maxP));
       }
       if (kw) rows = rows.filter((r) => matchesSpecQuery(r, kw));
+      const hasFilter = activeTier !== 'ALL' || activeArea !== 'ALL' || activePrice !== 'ALL' || Boolean(kw);
+      btnReset.classList.toggle('hidden', !hasFilter);
       return rows;
+    }
+
+    function makeCircleGeoJSON(centerLon, centerLat, radiusM) {
+      const pts = [];
+      const steps = 48;
+      const latR = radiusM / 111320;
+      const lonR = radiusM / (111320 * Math.cos((centerLat * Math.PI) / 180));
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * 2 * Math.PI;
+        pts.push([centerLon + Math.cos(a) * lonR, centerLat + Math.sin(a) * latR]);
+      }
+      return {
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } }],
+      };
+    }
+
+    function updateAreaFocusRing(map, placed) {
+      const isFocused = activeArea !== 'ALL' || Boolean(qInput.value.trim());
+      const src = map.getSource('area-focus');
+      if (!isFocused || !placed.length) {
+        if (src) src.setData({ type: 'FeatureCollection', features: [] });
+        return;
+      }
+      const avgLat = placed.reduce((s, p) => s + p.lat, 0) / placed.length;
+      const avgLon = placed.reduce((s, p) => s + p.lon, 0) / placed.length;
+      let maxDist = 180;
+      for (const p of placed) {
+        const dLat = (p.lat - avgLat) * 111320;
+        const dLon = (p.lon - avgLon) * 111320 * Math.cos((avgLat * Math.PI) / 180);
+        const d = Math.hypot(dLat, dLon) + 90;
+        if (d > maxDist) maxDist = d;
+      }
+      const radiusM = Math.min(maxDist, 1800);
+      const data = makeCircleGeoJSON(avgLon, avgLat, radiusM);
+      if (src) {
+        src.setData(data);
+      } else {
+        map.addSource('area-focus', { type: 'geojson', data });
+        map.addLayer({
+          id: 'area-focus-fill',
+          type: 'fill',
+          source: 'area-focus',
+          paint: { 'fill-color': '#1b5e4a', 'fill-opacity': 0.14 },
+        });
+        map.addLayer({
+          id: 'area-focus-line',
+          type: 'line',
+          source: 'area-focus',
+          paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-dasharray': [2, 2] },
+        });
+      }
     }
 
     function parseLatLon(gps) {
@@ -1077,11 +1323,51 @@
           showMapCard(r);
           map.flyTo({ center: [item.lon, item.lat], zoom: Math.max(map.getZoom(), 16.2), duration: 550 });
         });
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
           .setLngLat([item.lon, item.lat])
           .addTo(map);
         mapMarkers.push({ code: r.code, marker, el });
         if (focusCode && r.code.toLowerCase() === focusCode.toLowerCase()) focusItem = item;
+      }
+
+      // Render left-side matching list inside Map View
+      sideTitle.textContent = activeArea !== 'ALL' ? activeArea : (qInput.value.trim() ? `Kết quả "${qInput.value.trim()}"` : 'Tất cả khu vực');
+      sideCount.textContent = `${placed.length} căn`;
+      if (!placed.length) {
+        mapSideList.innerHTML = `<div style="padding:18px 10px;text-align:center;color:var(--muted);font-size:13px">Không có căn nào khớp bộ lọc.</div>`;
+      } else {
+        mapSideList.innerHTML = placed.map((item) => {
+          const r = item.r;
+          const thumb = r.imageUrls?.[0] || '';
+          return `
+            <button type="button" class="side-item${selectedMapCode === r.code ? ' active' : ''}" data-code="${esc(r.code)}" data-lon="${item.lon}" data-lat="${item.lat}">
+              ${thumb ? `<img class="side-thumb" loading="lazy" src="${esc(thumb)}" alt="${esc(r.code)}" />` : `<div class="side-thumb"></div>`}
+              <div class="side-meta">
+                <div class="side-row">
+                  <span class="side-code">${esc(r.code)}</span>
+                  <span class="side-price">${fmtPrice(r.priceTy)}</span>
+                </div>
+                <div class="side-loc">${esc(r.locationHint || r.ward)}</div>
+                <div class="side-spec">${r.areaM2 ? `${r.areaM2} m²` : ''}${r.structureLabel ? ` - ${esc(r.structureLabel)}` : ''}</div>
+              </div>
+            </button>`;
+        }).join('');
+        mapSideList.querySelectorAll('.side-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const c = btn.dataset.code;
+            const found = placed.find((x) => x.r.code === c);
+            if (!found) return;
+            showMapCard(found.r);
+            mapSideList.querySelectorAll('.side-item').forEach((b) => b.classList.toggle('active', b === btn));
+            map.flyTo({ center: [found.lon, found.lat], zoom: 17.2, pitch: mapIs3D ? 55 : 0, duration: 600 });
+          });
+        });
+      }
+
+      if (map.isStyleLoaded()) {
+        updateAreaFocusRing(map, placed);
+      } else {
+        map.once('load', () => updateAreaFocusRing(map, placed));
       }
 
       map.resize();
@@ -1273,8 +1559,30 @@
       refreshActiveView();
     });
 
+    areaSelect.addEventListener('change', () => {
+      activeArea = areaSelect.value || 'ALL';
+      selectedMapCode = null;
+      mapCard.classList.add('hidden');
+      refreshActiveView();
+    });
+
     priceSelect.addEventListener('change', () => {
       activePrice = priceSelect.value || 'ALL';
+      selectedMapCode = null;
+      mapCard.classList.add('hidden');
+      refreshActiveView();
+    });
+
+    btnReset.addEventListener('click', () => {
+      activeTier = 'ALL';
+      activeArea = 'ALL';
+      activePrice = 'ALL';
+      qInput.value = '';
+      areaSelect.value = 'ALL';
+      priceSelect.value = 'ALL';
+      selectedMapCode = null;
+      mapCard.classList.add('hidden');
+      tierPills.querySelectorAll('.pill').forEach((b) => b.classList.toggle('active', b.dataset.tier === 'ALL'));
       refreshActiveView();
     });
 
