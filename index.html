@@ -157,6 +157,27 @@
       border-radius: 8px;
       border: 1px solid var(--line);
     }
+    .tier-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pill {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #faf9f6;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
     .hidden { display: none; }
   </style>
 </head>
@@ -164,11 +185,16 @@
   <header>
     <div class="wrap">
       <div class="top-bar">
-        <h1>Tra cứu nhanh nguồn đất · DN60P1</h1>
+        <h1>Tra cứu nhanh nguồn đất · Đồng Nai</h1>
         <span class="count" id="countLabel"></span>
       </div>
       <div class="search-row">
-        <input id="q" type="search" placeholder="Gõ mã DN60P1-001, tên đường, tờ/thửa hoặc giá..." />
+        <input id="q" type="search" placeholder="Nhập thông số (vd: 152 2 6 25), mã DN60P2-001, tờ/thửa, tên đường..." />
+      </div>
+      <div class="tier-pills" id="tierPills">
+        <button class="pill active" data-tier="ALL" type="button">Tất cả</button>
+        <button class="pill" data-tier="DN60P1" type="button">Dưới 5 tỷ (P1)</button>
+        <button class="pill" data-tier="DN60P2" type="button">5 - 10 tỷ (P2)</button>
       </div>
     </div>
   </header>
@@ -185,21 +211,141 @@
     const detailView = document.getElementById('detailView');
     const countLabel = document.getElementById('countLabel');
     const qInput = document.getElementById('q');
+    const tierPills = document.getElementById('tierPills');
+    let activeTier = 'ALL';
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    function fold(s) {
+      return String(s ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+    }
+
+    function numClose(a, b, tol = 0.6) {
+      if (a == null || b == null || !Number.isFinite(a) || !Number.isFinite(b)) return false;
+      return Math.abs(a - b) <= tol;
+    }
+
+    function extractFloorCode(structLabel) {
+      const f = fold(structLabel);
+      if (f.includes('dat')) return { isLand: true, isC4: false, floors: 0 };
+      if (f.includes('cap 4') || f.includes('c4')) return { isLand: false, isC4: true, floors: 1 };
+      const m = f.match(/(\d+)\s*tang/);
+      return { isLand: false, isC4: false, floors: m ? parseInt(m[1], 10) : null };
+    }
+
+    function parseWidthCandidates(widthM) {
+      if (widthM == null) return [];
+      return String(widthM)
+        .split('/')
+        .map((p) => parseFloat(p.replace(',', '.')))
+        .filter((n) => Number.isFinite(n));
+    }
+
+    function parseSingleNum(val) {
+      if (val == null) return null;
+      const n = parseFloat(String(val).replace(',', '.'));
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function matchesSpecQuery(r, rawQuery) {
+      const normalized = rawQuery
+        .trim()
+        .replace(/(\d),(\d)/g, '$1.$2')
+        .replace(/[×xX]+/g, ' ')
+        .replace(/\s+/g, ' ');
+      const tokens = normalized.split(' ').filter(Boolean);
+      if (!tokens.length) return true;
+
+      // 1. Check 4-part Sổ Đỏ spec cluster: "<diện tích> <tầng|c4|đất> <rộng> <dài>"
+      if (tokens.length >= 3 && /^\d+(?:\.\d+)?$/.test(tokens[0])) {
+        const areaQ = parseFloat(tokens[0]);
+        const areaOk = numClose(parseSingleNum(r.areaM2), areaQ, 0.9);
+        const structInfo = extractFloorCode(r.structureLabel);
+        const widthCands = parseWidthCandidates(r.widthM);
+        const lenQ = parseSingleNum(r.lengthM);
+
+        if (tokens.length === 4) {
+          const t1 = fold(tokens[1]);
+          const t2 = parseFloat(tokens[2]);
+          const t3 = parseFloat(tokens[3]);
+          let floorOk = false;
+          let isFloorToken = false;
+          if (/^\d+$/.test(t1)) {
+            isFloorToken = true;
+            floorOk = structInfo.floors === parseInt(t1, 10);
+          } else if (t1 === 'c4' || t1 === 'cap4') {
+            isFloorToken = true;
+            floorOk = structInfo.isC4;
+          } else if (t1 === 'dat' || t1 === 'd') {
+            isFloorToken = true;
+            floorOk = structInfo.isLand;
+          }
+          if (isFloorToken && Number.isFinite(t2) && Number.isFinite(t3)) {
+            const widthOk = widthCands.some((w) => numClose(w, t2, 0.55));
+            const lenOk = numClose(lenQ, t3, 0.9);
+            return areaOk && floorOk && widthOk && lenOk;
+          }
+        } else if (tokens.length === 3) {
+          // 3-part spec: "<diện tích> <rộng> <dài>" OR "<diện tích> <tầng> <rộng>"
+          const t1 = fold(tokens[1]);
+          const n1 = parseFloat(tokens[1]);
+          const n2 = parseFloat(tokens[2]);
+          const asW = Number.isFinite(n1) && widthCands.some((w) => numClose(w, n1, 0.55));
+          const asL = Number.isFinite(n2) && numClose(lenQ, n2, 0.9);
+          if (areaOk && asW && asL) return true;
+
+          let floorOk = false;
+          if (/^\d+$/.test(t1)) floorOk = structInfo.floors === parseInt(t1, 10);
+          else if (t1 === 'c4' || t1 === 'cap4') floorOk = structInfo.isC4;
+          else if (t1 === 'dat' || t1 === 'd') floorOk = structInfo.isLand;
+          const asW2 = Number.isFinite(n2) && widthCands.some((w) => numClose(w, n2, 0.55));
+          if (areaOk && floorOk && asW2) return true;
+        }
+      }
+
+      // 2. Fallback: smart multi-token text search across all key fields (accent-insensitive)
+      const haystack = fold(
+        [
+          r.code,
+          r.ward,
+          r.subArea,
+          r.locationHint,
+          r.sheet != null ? `to ${r.sheet} ${r.sheet}` : '',
+          r.parcel != null ? `thua ${r.parcel} ${r.parcel}` : '',
+          r.areaM2 != null ? `${r.areaM2} ${Math.round(r.areaM2)}` : '',
+          r.structureLabel,
+          r.widthM,
+          r.lengthM,
+          r.dimLabel,
+          r.priceTy != null ? `${r.priceTy} ${String(r.priceTy).replace('.', ',')} ty` : '',
+          r.cleanTitle,
+        ].join(' ')
+      );
+
+      const foldedQuery = fold(normalized);
+      if (haystack.includes(foldedQuery)) return true;
+      return foldedQuery.split(' ').every((tok) => haystack.includes(tok));
+    }
+
     function renderList(filterText = '') {
       detailView.classList.add('hidden');
       listView.classList.remove('hidden');
-      const kw = filterText.trim().toLowerCase();
-      const rows = kw
-        ? DATA.filter((r) =>
-            `${r.code} ${r.ward} ${r.sheet} ${r.parcel} ${r.priceTy} ${r.cleanTitle}`.toLowerCase().includes(kw)
-          )
-        : DATA;
-      countLabel.textContent = `${rows.length} / ${DATA.length} thửa`;
+      const kw = filterText.trim();
+      const base = activeTier === 'ALL'
+        ? DATA
+        : DATA.filter((r) => String(r.code || '').startsWith(activeTier));
+      const rows = kw ? base.filter((r) => matchesSpecQuery(r, kw)) : base;
+      countLabel.textContent = `${rows.length} / ${base.length} thửa`;
+      if (!rows.length) {
+        listView.innerHTML = `<div class="detail" style="text-align:center;color:var(--muted)">Không tìm thấy thửa nào khớp với "<strong>${esc(kw)}</strong>".<br/><span style="font-size:13px">Thử gõ kiểu: 152 2 6 25, 81 dat 5 17, DN60P2-001 hoặc tên đường.</span></div>`;
+        return;
+      }
       listView.innerHTML = rows
         .map((r) => {
           const thumb = r.imageUrls?.[0] || '';
@@ -234,7 +380,7 @@
       const zaloUrl = r.internalPhone ? `https://zalo.me/${r.internalPhone}` : '';
 
       detailView.innerHTML = `
-        <a class="back-btn" href="#">← Quay lại danh sách 57 thửa</a>
+        <a class="back-btn" href="#">← Quay lại danh sách ${DATA.length} thửa</a>
         <div class="detail">
           <div class="row-top">
             <span class="code" style="font-size:17px">${esc(r.code)} · ${esc(r.ward)}</span>
@@ -243,10 +389,10 @@
           <p style="margin:8px 0 12px;font-size:15px">${esc(r.cleanTitle)}</p>
 
           <div class="specs">
-            <div class="spec-box"><div class="spec-k">Tờ / Thửa</div><div class="spec-v">Tờ ${esc(r.sheet || '—')} · Thửa ${esc(r.parcel || '—')}</div></div>
-            <div class="spec-box"><div class="spec-k">Diện tích & Đơn giá</div><div class="spec-v">${r.areaM2 ? r.areaM2 + ' m²' : '—'} ${r.pricePerM2 ? `(${r.pricePerM2} tr/m²)` : ''}</div></div>
+            <div class="spec-box"><div class="spec-k">Tờ / Thửa</div><div class="spec-v">Tờ ${esc(r.sheet || '-')} · Thửa ${esc(r.parcel || '-')}</div></div>
+            <div class="spec-box"><div class="spec-k">Diện tích & Đơn giá</div><div class="spec-v">${r.areaM2 ? r.areaM2 + ' m²' : '-'} ${r.pricePerM2 ? `(${r.pricePerM2} tr/m²)` : ''}</div></div>
             <div class="spec-box"><div class="spec-k">Kết cấu</div><div class="spec-v">${esc(r.structureLabel)}</div></div>
-            <div class="spec-box"><div class="spec-k">Kích thước</div><div class="spec-v">${esc(r.dimLabel || '—')}</div></div>
+            <div class="spec-box"><div class="spec-k">Kích thước</div><div class="spec-v">${esc(r.dimLabel || '-')}</div></div>
           </div>
 
           <div class="actions">
@@ -262,7 +408,7 @@
             Nguồn gốc: ${esc(r.internalNote || 'Xem trên trang Sổ Đỏ gốc')}
           </div>
 
-          <div style="font-weight:700;margin-top:14px">Ảnh thực tế (${r.photoCount} ảnh — bấm vào ảnh để mở cỡ lớn):</div>
+          <div style="font-weight:700;margin-top:14px">Ảnh thực tế (${r.photoCount} ảnh, bấm vào ảnh để mở cỡ lớn):</div>
           <div class="gallery">
             ${(r.imageUrls || [])
               .map((u) => `<a target="_blank" rel="noopener" href="${esc(u)}"><img loading="lazy" src="${esc(u)}" alt="${esc(r.code)}" /></a>`)
@@ -278,6 +424,15 @@
       if (hash) renderDetail(hash);
       else renderList(qInput.value);
     }
+
+    tierPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      activeTier = btn.dataset.tier || 'ALL';
+      tierPills.querySelectorAll('.pill').forEach((b) => b.classList.toggle('active', b === btn));
+      if (window.location.hash) window.location.hash = '';
+      renderList(qInput.value);
+    });
 
     qInput.addEventListener('input', () => {
       if (window.location.hash) window.location.hash = '';
