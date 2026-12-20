@@ -623,6 +623,14 @@
     .dot-p1 { background: var(--ochre); }
     .dot-p2 { background: var(--pine); }
 
+    .pin-wrap {
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .pin-wrap:hover { z-index: 10; }
+    .pin-wrap.is-selected { z-index: 12; }
+
     .pin-marker {
       position: relative;
       display: inline-flex;
@@ -636,9 +644,9 @@
       color: #fff;
       border: 1.5px solid #fff;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
-      cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.12s ease;
+      margin-bottom: 6px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
     .pin-marker::after {
@@ -654,14 +662,13 @@
       border-top: 6px solid var(--pin-color, var(--pine));
     }
 
-    .pin-marker:hover { transform: translateY(-2px) scale(1.08); z-index: 10; }
+    .pin-wrap:hover .pin-marker { transform: translateY(-2px) scale(1.08); }
     .pin-p1 { background: var(--ochre); --pin-color: var(--ochre); }
     .pin-p2 { background: var(--pine); --pin-color: var(--pine); }
-    .pin-selected {
+    .pin-wrap.is-selected .pin-marker {
       background: var(--price) !important;
       --pin-color: var(--price) !important;
       transform: translateY(-3px) scale(1.16);
-      z-index: 12;
       box-shadow: 0 0 0 4px rgba(140, 45, 25, 0.28), 0 6px 14px rgba(0, 0, 0, 0.4);
     }
 
@@ -1201,8 +1208,8 @@
         if (list.length === 1) {
           placed.push({ r: list[0].r, lat: list[0].p.lat, lon: list[0].p.lon });
         } else {
-          const radiusLat = 0.00028 + Math.min(list.length, 10) * 0.00004;
-          const radiusLon = radiusLat * 1.02;
+          const radiusLat = 0.00042 + Math.min(list.length, 10) * 0.00005;
+          const radiusLon = radiusLat * 1.1;
           list.forEach((item, idx) => {
             const angle = (2 * Math.PI * idx) / list.length - Math.PI / 2;
             placed.push({
@@ -1279,10 +1286,11 @@
       if (closeBtn) closeBtn.onclick = () => {
         selectedMapCode = null;
         mapCard.classList.add('hidden');
-        document.querySelectorAll('.pin-marker.pin-selected').forEach((el) => el.classList.remove('pin-selected'));
+        document.querySelectorAll('.pin-wrap.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        mapSideList.querySelectorAll('.side-item.active').forEach((el) => el.classList.remove('active'));
       };
       mapMarkers.forEach(({ code, el }) => {
-        el.classList.toggle('pin-selected', code === r.code);
+        el.classList.toggle('is-selected', code === r.code);
       });
     }
 
@@ -1313,20 +1321,24 @@
       for (const item of placed) {
         const r = item.r;
         const isP2 = String(r.code || '').startsWith('DN60P2');
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = `pin-marker ${isP2 ? 'pin-p2' : 'pin-p1'}${selectedMapCode === r.code ? ' pin-selected' : ''}`;
-        el.textContent = r.priceTy != null ? `${String(r.priceTy).replace('.', ',')} tỷ` : r.code;
-        el.title = `${r.code} - ${r.locationHint || r.ward}`;
-        el.addEventListener('click', (ev) => {
+        const wrapEl = document.createElement('div');
+        wrapEl.className = `pin-wrap${selectedMapCode === r.code ? ' is-selected' : ''}`;
+        wrapEl.title = `${r.code} - ${r.locationHint || r.ward}`;
+
+        const innerEl = document.createElement('div');
+        innerEl.className = `pin-marker ${isP2 ? 'pin-p2' : 'pin-p1'}`;
+        innerEl.textContent = r.priceTy != null ? `${String(r.priceTy).replace('.', ',')} tỷ` : r.code;
+        wrapEl.appendChild(innerEl);
+
+        wrapEl.addEventListener('click', (ev) => {
           ev.stopPropagation();
           showMapCard(r);
           map.flyTo({ center: [item.lon, item.lat], zoom: Math.max(map.getZoom(), 16.2), duration: 550 });
         });
-        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        const marker = new maplibregl.Marker({ element: wrapEl, anchor: 'bottom' })
           .setLngLat([item.lon, item.lat])
           .addTo(map);
-        mapMarkers.push({ code: r.code, marker, el });
+        mapMarkers.push({ code: r.code, marker, el: wrapEl });
         if (focusCode && r.code.toLowerCase() === focusCode.toLowerCase()) focusItem = item;
       }
 
